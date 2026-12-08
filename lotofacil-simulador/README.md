@@ -1,12 +1,19 @@
-# Simulador físico Lotofácil
+# Simulador físico de sorteios (Lotofácil e Mega-Sena)
 
-Simulação 3D de um sorteio no estilo Lotofácil: 25 bolas dentro de um globo fixo com rotor de pás, 15 retiradas. Gera jogos a partir dos sorteios simulados e exporta em imagem (PNG), texto ou impressão.
+Simulação 3D de sorteios no estilo das Loterias Caixa: as bolas ficam nos tubos de carga, caem num globo fixo com rotor de pás e são retiradas uma a uma. Gera jogos a partir dos sorteios simulados e exporta em imagem (PNG), texto ou impressão.
 
-**Aviso:** é uma simulação. O movimento das bolas é caótico, então o app não prevê o sorteio oficial nem aumenta a chance de acerto. Toda combinação de 15 dezenas tem a mesma probabilidade.
+| Arquivo | Loteria | Bolas | Retiradas |
+|---|---|---|---|
+| `lotofacil-simulador.html` | Lotofácil | 25 | 15 |
+| `megasena-simulador.html` | Mega-Sena | 60 | 6 |
+
+A Mega-Sena usa o mesmo modelo de globo e de bolas (os equipamentos aparecem iguais nas fotos), com 6 bolas por tubo de carga.
+
+**Aviso:** é uma simulação. O movimento das bolas é caótico, então o app não prevê o sorteio oficial nem aumenta a chance de acerto. Toda combinação tem a mesma probabilidade.
 
 ## Como usar no PC
 
-Baixe `lotofacil-simulador.html` e abra com duplo clique (Chrome, Edge ou Firefox). Não precisa instalar nada nem de internet.
+Baixe o arquivo da loteria desejada e abra com duplo clique (Chrome, Edge ou Firefox). Não precisa instalar nada nem de internet.
 
 - **Sorteio ao vivo:** "Iniciar sorteio" e acompanhe em 3D (arraste para girar a câmera, role para aproximar).
 - **Jogos:** "Simular e gerar" roda vários sorteios completos sem animação; cada um vira um jogo.
@@ -33,7 +40,7 @@ A física inclui gravidade, colisões bola-bola e bola-parede com elasticidade, 
 
 ```
 npm install
-npm run build   # gera lotofacil-simulador.html
-npm test        # roda 500 sorteios e confere a uniformidade das dezenas
+npm run build   # gera os dois arquivos .html
+npm test        # 500 sorteios da Lotofácil; para a Mega-Sena: node test/uniformidade.mjs 500 megasena
 node test/diag.mjs 100 '{"rpm":120}'   # compara a mistura com outros parâmetros
 ```

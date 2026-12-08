@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GAMES } from './games.js';
 import { Draw, DEFAULTS, runDraw, randomSeed, rotorGeometry, vaneOuter, globeShape, rackSlot } from './physics.js';
 
 const $ = (id) => document.getElementById(id);
 const pad2 = (n) => String(n).padStart(2, '0');
-const ROXO = '#930089';
+const GAME = GAMES[__GAME__];
+const ROXO = GAME.color;
+const ROWS = Math.ceil(GAME.total / 10); // bolas por tubo de carga
 
 // ---------- parâmetros editáveis ----------
 const FIELDS = [
@@ -22,7 +25,7 @@ const FIELDS = [
   ['mixTime', 'Mistura inicial (s)', 1, 2, 30, 1],
   ['interval', 'Intervalo entre bolas (s)', 1, 1, 10, 0.5],
 ];
-const params = { ...DEFAULTS };
+const params = { ...DEFAULTS, total: GAME.total, picks: GAME.picks };
 
 function buildParamInputs() {
   const box = $('params');
@@ -48,9 +51,9 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#14101c');
 const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 20);
-camera.position.set(0.75, 0.3, 2.5);
+camera.position.set(0.75, 0.3 + (ROWS - 3) * 0.03, 2.5 + (ROWS - 3) * 0.12);
 const controls = new OrbitControls(camera, canvas);
-controls.target.set(0.3, 0.02, 0);
+controls.target.set(0.3, 0.02 + (ROWS - 3) * 0.035, 0);
 controls.enableDamping = true;
 controls.minDistance = 0.5;
 controls.maxDistance = 4;
@@ -90,7 +93,7 @@ function ballTexture(n) {
   return t;
 }
 const textures = [];
-for (let n = 1; n <= 25; n++) textures.push(ballTexture(n));
+for (let n = 1; n <= GAME.total; n++) textures.push(ballTexture(n));
 
 function clearGroup(g) {
   for (const o of [...g.children]) {
@@ -176,7 +179,7 @@ function buildScene() {
   // reservatório: 10 tubos de acrílico acima do globo, com dutos até o topo dele
   const rackMat = new THREE.MeshPhysicalMaterial({ color: '#dff0ff', transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false });
   const lineMat = new THREE.LineBasicMaterial({ color: '#b8cbe0', transparent: true, opacity: 0.55 });
-  const d = params.ballDiameter, tr = d / 2 + 0.004, th = 3 * d + 0.05;
+  const d = params.ballDiameter, tr = d / 2 + 0.004, th = ROWS * (d + 0.001) + 0.05;
   const s0 = rackSlot(params, 1), s9 = rackSlot(params, 10);
   const yBot = s0.y - d / 2 - 0.004;
   for (let t = 0; t < 10; t++) {
@@ -213,7 +216,7 @@ function buildScene() {
   staticGroup.add(tray);
   trayStart = new THREE.Vector3(0.84, trayY, zPort);
 
-  for (let i = 0; i < 25; i++) {
+  for (let i = 0; i < GAME.total; i++) {
     const mesh = new THREE.Mesh(
       new THREE.SphereGeometry(params.ballDiameter / 2, 24, 16),
       new THREE.MeshStandardMaterial({ map: textures[i], roughness: 0.45 }),
@@ -340,18 +343,18 @@ function renderGames() {
     const card = document.createElement('div');
     card.className = 'card';
     let grid = '';
-    for (let n = 1; n <= 25; n++) grid += `<i class="${g.nums.includes(n) ? 'on' : ''}">${pad2(n)}</i>`;
+    for (let n = 1; n <= GAME.total; n++) grid += `<i class="${g.nums.includes(n) ? 'on' : ''}">${pad2(n)}</i>`;
     card.innerHTML = `<header><b>Jogo ${i + 1}</b><small title="Semente: repete exatamente este sorteio">semente ${g.seed}</small></header><div class="grid">${grid}</div>`;
     box.appendChild(card);
   });
   $('gamesCount').textContent = games.length ? `${games.length} jogo(s)` : 'Nenhum jogo gerado ainda.';
   for (const id of ['btnPng', 'btnTxt', 'btnPrint', 'btnClear']) $(id).disabled = !games.length;
 
-  const freq = new Array(26).fill(0);
+  const freq = new Array(GAME.total + 1).fill(0);
   for (const g of games) for (const n of g.nums) freq[n]++;
   const max = Math.max(1, ...freq);
   let html = '';
-  for (let n = 1; n <= 25; n++) {
+  for (let n = 1; n <= GAME.total; n++) {
     html += `<div class="fq"><span>${pad2(n)}</span><div><b style="width:${(freq[n] / max) * 100}%"></b></div><em>${freq[n]}</em></div>`;
   }
   $('freq').innerHTML = games.length ? html : '';
@@ -384,16 +387,16 @@ function generateBatch() {
 
 // ---------- exportação ----------
 function gamesCanvas() {
-  const cols = Math.min(4, games.length), rows = Math.ceil(games.length / cols);
-  const cw = 250, ch = 300, m = 24, head = 70;
+  const cols = Math.min(GAME.cardsPerRow, games.length), rows = Math.ceil(games.length / cols);
+  const cw = 25 + GAME.cols * 45, ch = 50 + Math.ceil(GAME.total / GAME.cols) * 50, m = 24, head = 70;
   const c = document.createElement('canvas');
-  c.width = m + cols * (cw + m);
+  c.width = Math.max(640, m + cols * (cw + m));
   c.height = head + rows * (ch + m) + 34;
   const g = c.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = ROXO; g.fillRect(0, 0, c.width, 50);
   g.fillStyle = '#fff'; g.font = 'bold 22px Arial'; g.textBaseline = 'middle';
-  g.fillText('Lotofácil — jogos do simulador', m, 26);
+  g.fillText(`${GAME.name} — jogos do simulador`, m, 26);
   games.forEach((gm, i) => {
     const x = m + (i % cols) * (cw + m), y = head + Math.floor(i / cols) * (ch + m);
     g.strokeStyle = ROXO; g.lineWidth = 2; g.strokeRect(x, y, cw, ch);
@@ -401,8 +404,8 @@ function gamesCanvas() {
     g.fillText(`Jogo ${i + 1}`, x + 12, y + 20);
     g.fillStyle = '#777'; g.font = '11px Arial'; g.textAlign = 'right';
     g.fillText(`semente ${gm.seed}`, x + cw - 12, y + 20);
-    for (let n = 1; n <= 25; n++) {
-      const cx = x + 15 + ((n - 1) % 5) * 45 + 20, cy = y + 42 + Math.floor((n - 1) / 5) * 50 + 22;
+    for (let n = 1; n <= GAME.total; n++) {
+      const cx = x + 15 + ((n - 1) % GAME.cols) * 45 + 20, cy = y + 42 + Math.floor((n - 1) / GAME.cols) * 50 + 22;
       const on = gm.nums.includes(n);
       g.beginPath(); g.arc(cx, cy, 19, 0, Math.PI * 2);
       g.fillStyle = on ? ROXO : '#fff'; g.fill();
@@ -426,7 +429,7 @@ function download(name, href) {
 function exportPng() {
   gamesCanvas().toBlob((blob) => {
     const url = URL.createObjectURL(blob);
-    download('jogos-lotofacil.png', url);
+    download(`jogos-${GAME.id}.png`, url);
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   });
 }
@@ -434,7 +437,7 @@ function exportPng() {
 function exportTxt() {
   const lines = games.map((g, i) => `Jogo ${pad2(i + 1)}: ${g.nums.map(pad2).join(' ')}   (ordem de saída: ${g.order.map(pad2).join('-')}; semente ${g.seed})`);
   const url = URL.createObjectURL(new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/plain;charset=utf-8' }));
-  download('jogos-lotofacil.txt', url);
+  download(`jogos-${GAME.id}.txt`, url);
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
